@@ -18,21 +18,16 @@ class _LoginPageState extends State<LoginPage> {
 
   void login() async {
     setState(() => isLoading = true);
-
     try {
       final response = await authService.login(
         emailController.text,
         passwordController.text,
       );
-
       String token = response['access_token'];
-
       await StorageService.saveToken(token);
-
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("Login berhasil")),
       );
-
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => DashboardPage()),
@@ -42,7 +37,6 @@ class _LoginPageState extends State<LoginPage> {
         SnackBar(content: Text("Login gagal")),
       );
     }
-
     setState(() => isLoading = false);
   }
 
@@ -52,139 +46,225 @@ class _LoginPageState extends State<LoginPage> {
       body: Container(
         width: double.infinity,
         height: double.infinity,
-
-        // 🔥 BACKGROUND GRADIENT
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: [
-              Color(0xFF1565C0), // biru tua
-              Color(0xFF42A5F5), // biru muda
+              Color(0xFF0D47A1),
+              Color(0xFF1976D2),
+              Color(0xFF42A5F5),
             ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
           ),
         ),
-
-        child: Center(
-          child: SingleChildScrollView(
-            child: Padding(
-              padding: EdgeInsets.all(20),
-              child: Column(
-                children: [
-
-                  // 🔥 LOGO / TITLE
-                  Text(
-                    "SchoolCare",
-                    style: TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                  SizedBox(height: 5),
-                  Text(
-                    "Sistem Pengaduan Sekolah",
-                    style: TextStyle(color: Colors.white70),
-                  ),
-
-                  SizedBox(height: 30),
-
-                  // 🔥 CARD LOGIN
-                  Container(
-                    padding: EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black12,
-                          blurRadius: 10,
-                          offset: Offset(0, 5),
-                        )
-                      ],
-                    ),
-
-                    child: Column(
-                      children: [
-
-                        // EMAIL
-                        TextField(
-                          controller: emailController,
-                          decoration: InputDecoration(
-                            labelText: "Email",
-                            prefixIcon: Icon(Icons.email),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                        ),
-
-                        SizedBox(height: 15),
-
-                        // PASSWORD
-                        TextField(
-                          controller: passwordController,
-                          obscureText: obscurePassword,
-                          decoration: InputDecoration(
-                            labelText: "Password",
-                            prefixIcon: Icon(Icons.lock),
-                            suffixIcon: IconButton(
-                              icon: Icon(obscurePassword
-                                  ? Icons.visibility
-                                  : Icons.visibility_off),
-                              onPressed: () {
-                                setState(() {
-                                  obscurePassword = !obscurePassword;
-                                });
-                              },
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                        ),
-
-                        SizedBox(height: 20),
-
-                        // BUTTON LOGIN
-                        isLoading
-                            ? CircularProgressIndicator()
-                            : SizedBox(
-                                width: double.infinity,
-                                height: 50,
-                                child: ElevatedButton(
-                                  onPressed: login,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Color(0xFF1565C0),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    "Login",
-                                    style: TextStyle(fontSize: 16, color: Colors.white),
-                                  ),
-                                ),
-                              ),
-
-                        SizedBox(height: 10),
-
-                        // FOOTER TEXT
-                        Text(
-                          "© 2026 SchoolCare",
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey,
-                          ),
-                        )
-                      ],
-                    ),
-                  ),
-                ],
+        child: Stack(
+          children: [
+            // ✨ Lingkaran dekoratif
+            Positioned(
+              top: -60,
+              right: -60,
+              child: Container(
+                width: 220,
+                height: 220,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withOpacity(0.07),
+                ),
               ),
             ),
-          ),
+            Positioned(
+              bottom: 80,
+              left: -80,
+              child: Container(
+                width: 280,
+                height: 280,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withOpacity(0.05),
+                ),
+              ),
+            ),
+
+            Center(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.all(24),
+                child: Column(
+                  children: [
+                    // ✨ LOGO ICON
+                    Container(
+                      width: 72,
+                      height: 72,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.18),
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.3),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.school_rounded,
+                        size: 36,
+                        color: Colors.white,
+                      ),
+                    ),
+
+                    SizedBox(height: 16),
+
+                    Text(
+                      "SchoolCare",
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      "Sistem Pengaduan Sekolah",
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 13,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+
+                    SizedBox(height: 32),
+
+                    // ✨ CARD GLASSMORPHISM
+                    Container(
+                      padding: EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.2),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            "Masuk ke akun Anda",
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
+                          ),
+
+                          SizedBox(height: 20),
+
+                          // EMAIL FIELD
+                          _buildTextField(
+                            controller: emailController,
+                            label: "Email",
+                            icon: Icons.email_outlined,
+                          ),
+
+                          SizedBox(height: 14),
+
+                          // PASSWORD FIELD
+                          _buildTextField(
+                            controller: passwordController,
+                            label: "Password",
+                            icon: Icons.lock_outline,
+                            obscure: obscurePassword,
+                            suffix: IconButton(
+                              icon: Icon(
+                                obscurePassword
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                                color: Colors.white60,
+                                size: 20,
+                              ),
+                              onPressed: () => setState(
+                                  () => obscurePassword = !obscurePassword),
+                            ),
+                          ),
+
+                          SizedBox(height: 24),
+
+                          // TOMBOL LOGIN
+                          isLoading
+                              ? Center(
+                                  child: CircularProgressIndicator(
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : SizedBox(
+                                  width: double.infinity,
+                                  height: 52,
+                                  child: ElevatedButton(
+                                    onPressed: login,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.white,
+                                      foregroundColor: Color(0xFF0D47A1),
+                                      elevation: 0,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      "Login",
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                        ],
+                      ),
+                    ),
+
+                    SizedBox(height: 24),
+
+                    Text(
+                      "© 2026 SchoolCare",
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Colors.white38,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String label,
+    required IconData icon,
+    bool obscure = false,
+    Widget? suffix,
+  }) {
+    return TextField(
+      controller: controller,
+      obscureText: obscure,
+      style: TextStyle(color: Colors.white, fontSize: 14),
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: TextStyle(color: Colors.white60, fontSize: 14),
+        prefixIcon: Icon(icon, color: Colors.white60, size: 20),
+        suffixIcon: suffix,
+        filled: true,
+        fillColor: Colors.white.withOpacity(0.15),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: Colors.white24),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: Colors.white60),
+        ),
+        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
     );
   }

@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'profile_page.dart';
 import 'pengaduan_page.dart';
+import 'inbox_page.dart';
 import '/service/auth_service.dart';
 
 class DashboardPage extends StatefulWidget {
@@ -13,20 +14,19 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   final AuthService authService = AuthService();
 
+  int _currentIndex = 0;
+
   bool _isLoading = true;
   String? _errorMessage;
 
-  // Data user
   String _nama = '';
   String _peran = '';
 
-  // Stats
   int _totalPengaduan = 0;
   int _pengaduanProses = 0;
   int _pengaduanSelesai = 0;
   int _pengaduanTertunda = 0;
 
-  // Pengaduan terbaru
   List<Map<String, dynamic>> _pengaduanTerbaru = [];
 
   @override
@@ -43,28 +43,19 @@ class _DashboardPageState extends State<DashboardPage> {
 
     try {
       final data = await authService.getDashboardData();
-      // Ambil data user
       final user = data['user'] as Map<String, dynamic>;
-
-      // Ambil stats
       final stats = data['stats'] as Map<String, dynamic>;
-
-      // Ambil pengaduan terbaru (hanya untuk orangtua/siswa)
       final terbaru = data['pengaduan_terbaru'] as List<dynamic>? ?? [];
 
       setState(() {
         _nama = user['name'] ?? '';
         _peran = user['peran'] ?? '';
-
         _totalPengaduan = stats['total'] ?? 0;
         _pengaduanProses = stats['dalam_proses'] ?? 0;
         _pengaduanSelesai = stats['selesai'] ?? 0;
         _pengaduanTertunda = stats['tertunda'] ?? 0;
-
-        _pengaduanTerbaru = terbaru
-            .map((e) => Map<String, dynamic>.from(e as Map))
-            .toList();
-
+        _pengaduanTerbaru =
+            terbaru.map((e) => Map<String, dynamic>.from(e as Map)).toList();
         _isLoading = false;
       });
     } catch (e) {
@@ -75,7 +66,15 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
-  // ── Mapping peran ke label yang ditampilkan ─────────────────────────────────
+  // ── Pages untuk masing-masing tab ──────────────────────────────────────────
+  List<Widget> get _pages => [
+        _homeContent(),
+        PengaduanPage(),
+        const SizedBox(), // placeholder — FAB handle navigation
+        InboxPage(),
+        ProfilePage(),
+      ];
+
   String _labelPeran(String peran) {
     switch (peran) {
       case 'admin':
@@ -89,25 +88,14 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
-  // ── Mapping status API ke label & warna ────────────────────────────────────
   Map<String, dynamic> _statusMeta(String status) {
     switch (status) {
       case 'selesai':
-        return {
-          'label': 'Selesai',
-          'color': const Color(0xFF10B981),
-        };
+        return {'label': 'Selesai', 'color': const Color(0xFF10B981)};
       case 'dalam_proses':
-        return {
-          'label': 'Diproses',
-          'color': const Color(0xFFF59E0B),
-        };
-      case 'tertunda':
+        return {'label': 'Diproses', 'color': const Color(0xFFF59E0B)};
       default:
-        return {
-          'label': 'Menunggu',
-          'color': const Color(0xFF6B7280),
-        };
+        return {'label': 'Menunggu', 'color': const Color(0xFF6B7280)};
     }
   }
 
@@ -129,7 +117,8 @@ class _DashboardPageState extends State<DashboardPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.wifi_off_rounded, size: 56, color: Color(0xFF9CA3AF)),
+              const Icon(Icons.wifi_off_rounded,
+                  size: 56, color: Color(0xFF9CA3AF)),
               const SizedBox(height: 16),
               Text(
                 _errorMessage!,
@@ -145,8 +134,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   backgroundColor: const Color(0xFF2D6BE4),
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                      borderRadius: BorderRadius.circular(12)),
                 ),
               ),
             ],
@@ -157,32 +145,189 @@ class _DashboardPageState extends State<DashboardPage> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF4F6FB),
-      body: SafeArea(
-        child: RefreshIndicator(
-          color: const Color(0xFF2D6BE4),
-          onRefresh: _loadDashboard,
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildHeader(context),
-                const SizedBox(height: 24),
-                _buildStatSection(),
-                const SizedBox(height: 28),
-                _buildMenuSection(context),
-                const SizedBox(height: 28),
-                _buildRecentActivity(),
-                const SizedBox(height: 24),
-              ],
-            ),
+
+      // ── BODY ────────────────────────────────────────────────────────────────
+      body: IndexedStack(
+        index: _currentIndex == 2 ? 0 : _currentIndex,
+        children: _pages,
+      ),
+
+      // ── FAB TENGAH ──────────────────────────────────────────────────────────
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => PengaduanPage()),
+          );
+        },
+        backgroundColor: const Color(0xFF2D6BE4),
+        elevation: 4,
+        shape: const CircleBorder(),
+        child: const Icon(Icons.add_rounded, color: Colors.white, size: 28),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+
+      // ── BOTTOM NAV ──────────────────────────────────────────────────────────
+      bottomNavigationBar: BottomAppBar(
+        color: Colors.white,
+        elevation: 8,
+        notchMargin: 8,
+        shape: const CircularNotchedRectangle(),
+        child: SizedBox(
+          height: 60,
+          child: Row(
+            children: [
+              _navItem(0, Icons.home_rounded, Icons.home_outlined, 'Beranda'),
+              _navItem(1, Icons.list_alt_rounded, Icons.list_alt_outlined,
+                  'Pengaduan'),
+              const Expanded(child: SizedBox()), // space for FAB
+              _navItemBadge(
+                  3, Icons.inbox_rounded, Icons.inbox_outlined, 'Inbox',
+                  showBadge: true),
+              _navItem(
+                  4, Icons.person_rounded, Icons.person_outlined, 'Profil'),
+            ],
           ),
         ),
       ),
     );
   }
 
-  // ── HEADER ─────────────────────────────────────────────────────────────────
+  // ── NAV ITEM ────────────────────────────────────────────────────────────────
+  Widget _navItem(
+      int index, IconData activeIcon, IconData inactiveIcon, String label) {
+    final bool isActive = _currentIndex == index;
+    return Expanded(
+      child: InkWell(
+        onTap: () => setState(() => _currentIndex = index),
+        borderRadius: BorderRadius.circular(12),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              isActive ? activeIcon : inactiveIcon,
+              color:
+                  isActive ? const Color(0xFF2D6BE4) : const Color(0xFF9CA3AF),
+              size: 24,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: isActive
+                    ? const Color(0xFF2D6BE4)
+                    : const Color(0xFF9CA3AF),
+              ),
+            ),
+            if (isActive)
+              Container(
+                margin: const EdgeInsets.only(top: 2),
+                width: 5,
+                height: 5,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF2D6BE4),
+                  shape: BoxShape.circle,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _navItemBadge(
+      int index, IconData activeIcon, IconData inactiveIcon, String label,
+      {bool showBadge = false}) {
+    final bool isActive = _currentIndex == index;
+    return Expanded(
+      child: InkWell(
+        onTap: () => setState(() => _currentIndex = index),
+        borderRadius: BorderRadius.circular(12),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(
+                  isActive ? activeIcon : inactiveIcon,
+                  color: isActive
+                      ? const Color(0xFF2D6BE4)
+                      : const Color(0xFF9CA3AF),
+                  size: 24,
+                ),
+                if (showBadge)
+                  Positioned(
+                    top: -3,
+                    right: -4,
+                    child: Container(
+                      width: 9,
+                      height: 9,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEF4444),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 1.5),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: isActive
+                    ? const Color(0xFF2D6BE4)
+                    : const Color(0xFF9CA3AF),
+              ),
+            ),
+            if (isActive)
+              Container(
+                margin: const EdgeInsets.only(top: 2),
+                width: 5,
+                height: 5,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF2D6BE4),
+                  shape: BoxShape.circle,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── HOME CONTENT ────────────────────────────────────────────────────────────
+  Widget _homeContent() {
+    return SafeArea(
+      child: RefreshIndicator(
+        color: const Color(0xFF2D6BE4),
+        onRefresh: _loadDashboard,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildHeader(context),
+              const SizedBox(height: 24),
+              _buildStatSection(),
+              const SizedBox(height: 28),
+              _buildMenuSection(context),
+              const SizedBox(height: 28),
+              _buildRecentActivity(),
+              const SizedBox(height: 80), // padding bawah untuk FAB
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ── HEADER ──────────────────────────────────────────────────────────────────
   Widget _buildHeader(BuildContext context) {
     return Container(
       width: double.infinity,
@@ -207,7 +352,7 @@ class _DashboardPageState extends State<DashboardPage> {
               Row(
                 children: [
                   Image.asset(
-                    'assets/logo_sekolah.png',
+                    'assets/logo_schoolcare1.png',
                     height: 36,
                     errorBuilder: (_, __, ___) => Container(
                       height: 36,
@@ -216,12 +361,13 @@ class _DashboardPageState extends State<DashboardPage> {
                         color: Colors.white24,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(Icons.school, color: Colors.white, size: 20),
+                      child: const Icon(Icons.school,
+                          color: Colors.white, size: 20),
                     ),
                   ),
                   const SizedBox(width: 10),
                   const Text(
-                    'SiLapor',
+                    'SchoolCare',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 18,
@@ -232,10 +378,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 ],
               ),
               GestureDetector(
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => ProfilePage()),
-                ),
+                onTap: () => setState(() => _currentIndex = 4),
                 child: Container(
                   padding: const EdgeInsets.all(2),
                   decoration: BoxDecoration(
@@ -252,21 +395,15 @@ class _DashboardPageState extends State<DashboardPage> {
             ],
           ),
           const SizedBox(height: 20),
-          const Text(
-            'Selamat Datang 👋',
-            style: TextStyle(color: Colors.white70, fontSize: 13),
-          ),
+          const Text('Selamat Datang 👋',
+              style: TextStyle(color: Colors.white70, fontSize: 13)),
           const SizedBox(height: 4),
           Text(
             _nama,
             style: const TextStyle(
-              color: Colors.white,
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-            ),
+                color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 4),
-          // Badge peran
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
@@ -276,10 +413,9 @@ class _DashboardPageState extends State<DashboardPage> {
             child: Text(
               _labelPeran(_peran),
               style: const TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -287,81 +423,45 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  // ── STAT CARDS ─────────────────────────────────────────────────────────────
+  // ── STAT SECTION (tidak berubah dari kode asli) ──────────────────────────
   Widget _buildStatSection() {
-    // Admin punya 4 stat (termasuk tertunda), lainnya 3
     if (_peran == 'admin') {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Column(
           children: [
-            Row(
-              children: [
-                _statCard(
-                  '$_totalPengaduan',
-                  'Total\nPengaduan',
-                  const Color(0xFF2D6BE4),
-                  Icons.report_rounded,
-                ),
-                const SizedBox(width: 12),
-                _statCard(
-                  '$_pengaduanProses',
-                  'Sedang\nDiproses',
-                  const Color(0xFFF59E0B),
-                  Icons.hourglass_top_rounded,
-                ),
-              ],
-            ),
+            Row(children: [
+              _statCard('$_totalPengaduan', 'Total\nPengaduan',
+                  const Color(0xFF2D6BE4), Icons.report_rounded),
+              const SizedBox(width: 12),
+              _statCard('$_pengaduanProses', 'Sedang\nDiproses',
+                  const Color(0xFFF59E0B), Icons.hourglass_top_rounded),
+            ]),
             const SizedBox(height: 12),
-            Row(
-              children: [
-                _statCard(
-                  '$_pengaduanSelesai',
-                  'Selesai\nDitangani',
-                  const Color(0xFF10B981),
-                  Icons.check_circle_rounded,
-                ),
-                const SizedBox(width: 12),
-                _statCard(
-                  '$_pengaduanTertunda',
-                  'Pengaduan\nTertunda',
-                  const Color(0xFFEF4444),
-                  Icons.pending_rounded,
-                ),
-              ],
-            ),
+            Row(children: [
+              _statCard('$_pengaduanSelesai', 'Selesai\nDitangani',
+                  const Color(0xFF10B981), Icons.check_circle_rounded),
+              const SizedBox(width: 12),
+              _statCard('$_pengaduanTertunda', 'Pengaduan\nTertunda',
+                  const Color(0xFFEF4444), Icons.pending_rounded),
+            ]),
           ],
         ),
       );
     }
 
-    // Peran lain: 3 stat
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Row(
-        children: [
-          _statCard(
-            '$_totalPengaduan',
-            'Total\nPengaduan',
-            const Color(0xFF2D6BE4),
-            Icons.report_rounded,
-          ),
-          const SizedBox(width: 12),
-          _statCard(
-            '$_pengaduanProses',
-            'Sedang\nDiproses',
-            const Color(0xFFF59E0B),
-            Icons.hourglass_top_rounded,
-          ),
-          const SizedBox(width: 12),
-          _statCard(
-            '$_pengaduanSelesai',
-            'Selesai\nDitangani',
-            const Color(0xFF10B981),
-            Icons.check_circle_rounded,
-          ),
-        ],
-      ),
+      child: Row(children: [
+        _statCard('$_totalPengaduan', 'Total\nPengaduan',
+            const Color(0xFF2D6BE4), Icons.report_rounded),
+        const SizedBox(width: 12),
+        _statCard('$_pengaduanProses', 'Sedang\nDiproses',
+            const Color(0xFFF59E0B), Icons.hourglass_top_rounded),
+        const SizedBox(width: 12),
+        _statCard('$_pengaduanSelesai', 'Selesai\nDitangani',
+            const Color(0xFF10B981), Icons.check_circle_rounded),
+      ]),
     );
   }
 
@@ -374,10 +474,9 @@ class _DashboardPageState extends State<DashboardPage> {
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: color.withOpacity(0.12),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
+                color: color.withOpacity(0.12),
+                blurRadius: 12,
+                offset: const Offset(0, 4)),
           ],
         ),
         child: Column(
@@ -392,100 +491,67 @@ class _DashboardPageState extends State<DashboardPage> {
               child: Icon(icon, color: color, size: 16),
             ),
             const SizedBox(height: 10),
-            Text(
-              count,
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: color,
-              ),
-            ),
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 11,
-                color: Colors.black45,
-                height: 1.3,
-              ),
-            ),
+            Text(count,
+                style: TextStyle(
+                    fontSize: 22, fontWeight: FontWeight.w800, color: color)),
+            Text(label,
+                style: const TextStyle(
+                    fontSize: 11, color: Colors.black45, height: 1.3)),
           ],
         ),
       ),
     );
   }
 
-  // ── MENU SECTION ───────────────────────────────────────────────────────────
+  // ── MENU SECTION ────────────────────────────────────────────────────────────
   Widget _buildMenuSection(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Menu Utama',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF1A3A6B),
-            ),
-          ),
+          const Text('Menu Utama',
+              style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF1A3A6B))),
           const SizedBox(height: 14),
-          Row(
-            children: [
-              _menuCard(
-                context,
+          Row(children: [
+            _menuCard(context,
                 icon: Icons.add_circle_rounded,
                 label: 'Buat\nPengaduan',
                 color: const Color(0xFF2D6BE4),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => PengaduanPage()),
-                ),
-              ),
-              const SizedBox(width: 12),
-              _menuCard(
-                context,
+                onTap: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => PengaduanPage()))),
+            const SizedBox(width: 12),
+            _menuCard(context,
                 icon: Icons.list_alt_rounded,
                 label: 'Pengaduan\nSaya',
                 color: const Color(0xFF7C3AED),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => PengaduanPage()),
-                ),
-              ),
-              const SizedBox(width: 12),
-              _menuCard(
-                context,
+                onTap: () => setState(() => _currentIndex = 1)),
+            const SizedBox(width: 12),
+            _menuCard(context,
                 icon: Icons.person_rounded,
                 label: 'Profil\nSaya',
                 color: const Color(0xFF059669),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => ProfilePage()),
-                ),
-              ),
-              const SizedBox(width: 12),
-              _menuCard(
-                context,
+                onTap: () => setState(() => _currentIndex = 4)),
+            const SizedBox(width: 12),
+            _menuCard(context,
                 icon: Icons.notifications_rounded,
                 label: 'Notifi-\nkasi',
                 color: const Color(0xFFD97706),
-                onTap: () {},
-              ),
-            ],
-          ),
+                onTap: () => setState(() => _currentIndex = 3)),
+          ]),
         ],
       ),
     );
   }
 
-  Widget _menuCard(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
+  Widget _menuCard(BuildContext context,
+      {required IconData icon,
+      required String label,
+      required Color color,
+      required VoidCallback onTap}) {
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
@@ -496,10 +562,9 @@ class _DashboardPageState extends State<DashboardPage> {
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: color.withOpacity(0.10),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
+                  color: color.withOpacity(0.10),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4)),
             ],
           ),
           child: Column(
@@ -507,22 +572,17 @@ class _DashboardPageState extends State<DashboardPage> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.12),
-                  shape: BoxShape.circle,
-                ),
+                    color: color.withOpacity(0.12), shape: BoxShape.circle),
                 child: Icon(icon, color: color, size: 22),
               ),
               const SizedBox(height: 8),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF374151),
-                  height: 1.3,
-                ),
-              ),
+              Text(label,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF374151),
+                      height: 1.3)),
             ],
           ),
         ),
@@ -530,12 +590,9 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  // ── RECENT ACTIVITY ────────────────────────────────────────────────────────
+  // ── RECENT ACTIVITY (tidak berubah dari kode asli) ───────────────────────
   Widget _buildRecentActivity() {
-    // Untuk admin/petugas tidak ada pengaduan terbaru per user,
-    // tampilkan pesan informasi saja
-    final bool showList =
-        _peran == 'orangtua' || _peran == 'siswa';
+    final bool showList = _peran == 'orangtua' || _peran == 'siswa';
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -545,47 +602,34 @@ class _DashboardPageState extends State<DashboardPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Pengaduan Terbaru',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF1A3A6B),
-                ),
-              ),
-              TextButton(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => PengaduanPage()),
-                ),
-                style: TextButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: const Text(
-                  'Lihat Semua',
+              const Text('Pengaduan Terbaru',
                   style: TextStyle(
-                    color: Color(0xFF2D6BE4),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF1A3A6B))),
+              TextButton(
+                onPressed: () => setState(() => _currentIndex = 1),
+                style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                child: const Text('Lihat Semua',
+                    style: TextStyle(
+                        color: Color(0xFF2D6BE4),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600)),
               ),
             ],
           ),
           const SizedBox(height: 12),
-
           if (!showList)
             _emptyCard(
-              icon: Icons.admin_panel_settings_rounded,
-              message: 'Kelola semua pengaduan masuk melalui menu Pengaduan.',
-            )
+                icon: Icons.admin_panel_settings_rounded,
+                message: 'Kelola semua pengaduan masuk melalui menu Pengaduan.')
           else if (_pengaduanTerbaru.isEmpty)
             _emptyCard(
-              icon: Icons.inbox_rounded,
-              message: 'Belum ada pengaduan yang dibuat.',
-            )
+                icon: Icons.inbox_rounded,
+                message: 'Belum ada pengaduan yang dibuat.')
           else
             ..._pengaduanTerbaru.map((a) => _activityItem(a)).toList(),
         ],
@@ -602,24 +646,18 @@ class _DashboardPageState extends State<DashboardPage> {
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
+              color: Colors.black.withOpacity(0.04),
+              blurRadius: 8,
+              offset: const Offset(0, 2)),
         ],
       ),
       child: Column(
         children: [
           Icon(icon, size: 36, color: const Color(0xFF9CA3AF)),
           const SizedBox(height: 10),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 13,
-              color: Color(0xFF9CA3AF),
-            ),
-          ),
+          Text(message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 13, color: Color(0xFF9CA3AF))),
         ],
       ),
     );
@@ -628,8 +666,6 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget _activityItem(Map<String, dynamic> a) {
     final String status = a['status'] ?? 'tertunda';
     final meta = _statusMeta(status);
-
-    // Pilih ikon berdasarkan kategori jika ada, fallback ke icon default
     final IconData icon = _iconForKategori(a['kategori'] ?? '');
 
     return Container(
@@ -640,10 +676,9 @@ class _DashboardPageState extends State<DashboardPage> {
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 8,
+              offset: const Offset(0, 2)),
         ],
       ),
       child: Row(
@@ -664,18 +699,16 @@ class _DashboardPageState extends State<DashboardPage> {
                 Text(
                   a['judul'] ?? '-',
                   style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF111827),
-                  ),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF111827)),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  a['tanggal_dibuat'] ?? '',
-                  style: const TextStyle(fontSize: 11, color: Colors.black45),
-                ),
+                Text(a['tanggal_dibuat'] ?? '',
+                    style:
+                        const TextStyle(fontSize: 11, color: Colors.black45)),
               ],
             ),
           ),
@@ -689,10 +722,9 @@ class _DashboardPageState extends State<DashboardPage> {
             child: Text(
               meta['label'] as String,
               style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: meta['color'] as Color,
-              ),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: meta['color'] as Color),
             ),
           ),
         ],
@@ -702,17 +734,15 @@ class _DashboardPageState extends State<DashboardPage> {
 
   IconData _iconForKategori(String kategori) {
     final k = kategori.toLowerCase();
-    if (k.contains('fasilitas') || k.contains('wc') || k.contains('toilet')) {
+    if (k.contains('fasilitas') || k.contains('toilet'))
       return Icons.bathroom_rounded;
-    } else if (k.contains('kekerasan') || k.contains('bully') || k.contains('perundungan')) {
+    if (k.contains('bully') || k.contains('perundungan'))
       return Icons.warning_rounded;
-    } else if (k.contains('akademik') || k.contains('nilai') || k.contains('guru')) {
+    if (k.contains('akademik') || k.contains('nilai'))
       return Icons.school_rounded;
-    } else if (k.contains('keuangan') || k.contains('biaya') || k.contains('spp')) {
+    if (k.contains('keuangan') || k.contains('spp'))
       return Icons.account_balance_wallet_rounded;
-    } else if (k.contains('kebersihan') || k.contains('sampah')) {
-      return Icons.cleaning_services_rounded;
-    }
+    if (k.contains('kebersihan')) return Icons.cleaning_services_rounded;
     return Icons.report_rounded;
   }
 }
